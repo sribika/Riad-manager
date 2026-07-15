@@ -1,0 +1,72 @@
+// Riad Manager — Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Riad {
+  id          Int       @id @default(autoincrement())
+  nom         String    @db.VarChar(150)
+  description String?   @db.Text
+  ville       String    @db.VarChar(100)
+  adresse     String    @db.VarChar(255)
+  prix_nuit   Decimal   @db.Decimal(10, 2)
+  image_url   String?   @db.Text
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  chambres Chambre[]
+
+  @@map("riads")
+}
+
+model Chambre {
+  id         Int       @id @default(autoincrement())
+  riad_id    Int
+  numero     String    @db.VarChar(20)
+  type       String    @db.VarChar(50)
+  capacite   Int
+  prix_nuit  Decimal   @db.Decimal(10, 2)
+  disponible Boolean   @default(true)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  riad         Riad          @relation(fields: [riad_id], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@unique([riad_id, numero])
+  @@map("chambres")
+}
+
+model Client {
+  id         Int       @id @default(autoincrement())
+  nom        String    @db.VarChar(100)
+  prenom     String    @db.VarChar(100)
+  email      String    @unique @db.VarChar(255)
+  telephone  String?   @db.VarChar(30)
+  created_at DateTime  @default(now())
+
+  reservations Reservation[]
+
+  @@map("clients")
+}
+
+model Reservation {
+  id            Int      @id @default(autoincrement())
+  chambre_id    Int
+  client_id     Int
+  date_debut    DateTime @db.Date
+  date_fin      DateTime @db.Date
+  statut        String   @default("confirmee") @db.VarChar(20)
+  montant_total Decimal  @db.Decimal(10, 2)
+  created_at    DateTime @default(now())
+
+  chambre Chambre @relation(fields: [chambre_id], references: [id], onDelete: Cascade)
+  client  Client  @relation(fields: [client_id], references: [id], onDelete: Cascade)
+
+  @@map("reservations")
+}
